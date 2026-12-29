@@ -1,0 +1,10 @@
+target/
+.flattened-pom.xml
+.m2repo/
+.idea/
+.vscode/
+*.iml
+*.log
+.classpath
+.project
+.settings/
