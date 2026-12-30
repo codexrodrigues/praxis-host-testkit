@@ -24,6 +24,7 @@ public final class ModularSpiGateOptions {
     private final boolean forbidWildcardImports;
     private final String contributorSuffix;
     private final Set<Class<?>> contributorInterfaces;
+    private final boolean matchContributorsBySuffixOnly;
     private final Set<String> excludedClasses;
     private final Set<String> excludedPackages;
     private final Set<String> excludedRuleIds;
@@ -40,6 +41,7 @@ public final class ModularSpiGateOptions {
             boolean forbidWildcardImports,
             String contributorSuffix,
             Set<Class<?>> contributorInterfaces,
+            boolean matchContributorsBySuffixOnly,
             Set<String> excludedClasses,
             Set<String> excludedPackages,
             Set<String> excludedRuleIds
@@ -57,6 +59,7 @@ public final class ModularSpiGateOptions {
                 ? "Contributor"
                 : contributorSuffix.trim();
         this.contributorInterfaces = Set.copyOf(contributorInterfaces);
+        this.matchContributorsBySuffixOnly = matchContributorsBySuffixOnly;
         this.excludedClasses = Set.copyOf(excludedClasses);
         this.excludedPackages = Set.copyOf(excludedPackages);
         this.excludedRuleIds = Set.copyOf(excludedRuleIds);
@@ -68,7 +71,7 @@ public final class ModularSpiGateOptions {
                 "platform", "bootstrap",
                 true, true, true, true,
                 false, false, false,
-                "Contributor", Set.of(), Set.of(), Set.of(), Set.of());
+                "Contributor", Set.of(), false, Set.of(), Set.of(), Set.of());
     }
 
     public String platformPackage() { return platformPackage; }
@@ -82,6 +85,7 @@ public final class ModularSpiGateOptions {
     public boolean forbidWildcardImports() { return forbidWildcardImports; }
     public String contributorSuffix() { return contributorSuffix; }
     public Set<Class<?>> contributorInterfaces() { return contributorInterfaces; }
+    public boolean matchContributorsBySuffixOnly() { return matchContributorsBySuffixOnly; }
     public Set<String> excludedClasses() { return excludedClasses; }
     public Set<String> excludedPackages() { return excludedPackages; }
     public Set<String> excludedRuleIds() { return excludedRuleIds; }
@@ -90,70 +94,70 @@ public final class ModularSpiGateOptions {
         return copy(value, bootstrapPackage, enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
                 enforceContributorConventions, requireUniqueContributorOrder, requireNullMarkedPackages,
                 forbidNullAwaySuppressions, forbidWildcardImports, contributorSuffix, contributorInterfaces,
-                excludedClasses, excludedPackages, excludedRuleIds);
+                matchContributorsBySuffixOnly, excludedClasses, excludedPackages, excludedRuleIds);
     }
 
     public ModularSpiGateOptions bootstrapPackage(String value) {
         return copy(platformPackage, value, enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
                 enforceContributorConventions, requireUniqueContributorOrder, requireNullMarkedPackages,
                 forbidNullAwaySuppressions, forbidWildcardImports, contributorSuffix, contributorInterfaces,
-                excludedClasses, excludedPackages, excludedRuleIds);
+                matchContributorsBySuffixOnly, excludedClasses, excludedPackages, excludedRuleIds);
     }
 
     public ModularSpiGateOptions enforceInternalIsolation(boolean value) {
         return copy(platformPackage, bootstrapPackage, value, enforcePlatformAndBootstrapIsolation,
                 enforceContributorConventions, requireUniqueContributorOrder, requireNullMarkedPackages,
                 forbidNullAwaySuppressions, forbidWildcardImports, contributorSuffix, contributorInterfaces,
-                excludedClasses, excludedPackages, excludedRuleIds);
+                matchContributorsBySuffixOnly, excludedClasses, excludedPackages, excludedRuleIds);
     }
 
     public ModularSpiGateOptions enforcePlatformAndBootstrapIsolation(boolean value) {
         return copy(platformPackage, bootstrapPackage, enforceInternalIsolation, value,
                 enforceContributorConventions, requireUniqueContributorOrder, requireNullMarkedPackages,
                 forbidNullAwaySuppressions, forbidWildcardImports, contributorSuffix, contributorInterfaces,
-                excludedClasses, excludedPackages, excludedRuleIds);
+                matchContributorsBySuffixOnly, excludedClasses, excludedPackages, excludedRuleIds);
     }
 
     public ModularSpiGateOptions enforceContributorConventions(boolean value) {
         return copy(platformPackage, bootstrapPackage, enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
                 value, requireUniqueContributorOrder, requireNullMarkedPackages,
                 forbidNullAwaySuppressions, forbidWildcardImports, contributorSuffix, contributorInterfaces,
-                excludedClasses, excludedPackages, excludedRuleIds);
+                matchContributorsBySuffixOnly, excludedClasses, excludedPackages, excludedRuleIds);
     }
 
     public ModularSpiGateOptions requireUniqueContributorOrder(boolean value) {
         return copy(platformPackage, bootstrapPackage, enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
                 enforceContributorConventions, value, requireNullMarkedPackages,
                 forbidNullAwaySuppressions, forbidWildcardImports, contributorSuffix, contributorInterfaces,
-                excludedClasses, excludedPackages, excludedRuleIds);
+                matchContributorsBySuffixOnly, excludedClasses, excludedPackages, excludedRuleIds);
     }
 
     public ModularSpiGateOptions requireNullMarkedPackages(boolean value) {
         return copy(platformPackage, bootstrapPackage, enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
                 enforceContributorConventions, requireUniqueContributorOrder, value,
                 forbidNullAwaySuppressions, forbidWildcardImports, contributorSuffix, contributorInterfaces,
-                excludedClasses, excludedPackages, excludedRuleIds);
+                matchContributorsBySuffixOnly, excludedClasses, excludedPackages, excludedRuleIds);
     }
 
     public ModularSpiGateOptions forbidNullAwaySuppressions(boolean value) {
         return copy(platformPackage, bootstrapPackage, enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
                 enforceContributorConventions, requireUniqueContributorOrder, requireNullMarkedPackages,
                 value, forbidWildcardImports, contributorSuffix, contributorInterfaces,
-                excludedClasses, excludedPackages, excludedRuleIds);
+                matchContributorsBySuffixOnly, excludedClasses, excludedPackages, excludedRuleIds);
     }
 
     public ModularSpiGateOptions forbidWildcardImports(boolean value) {
         return copy(platformPackage, bootstrapPackage, enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
                 enforceContributorConventions, requireUniqueContributorOrder, requireNullMarkedPackages,
                 forbidNullAwaySuppressions, value, contributorSuffix, contributorInterfaces,
-                excludedClasses, excludedPackages, excludedRuleIds);
+                matchContributorsBySuffixOnly, excludedClasses, excludedPackages, excludedRuleIds);
     }
 
     public ModularSpiGateOptions contributorSuffix(String suffix) {
         return copy(platformPackage, bootstrapPackage, enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
                 enforceContributorConventions, requireUniqueContributorOrder, requireNullMarkedPackages,
                 forbidNullAwaySuppressions, forbidWildcardImports, suffix, contributorInterfaces,
-                excludedClasses, excludedPackages, excludedRuleIds);
+                matchContributorsBySuffixOnly, excludedClasses, excludedPackages, excludedRuleIds);
     }
 
     public ModularSpiGateOptions contributorInterfaces(Collection<Class<?>> interfaces) {
@@ -163,7 +167,14 @@ public final class ModularSpiGateOptions {
         return copy(platformPackage, bootstrapPackage, enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
                 enforceContributorConventions, requireUniqueContributorOrder, requireNullMarkedPackages,
                 forbidNullAwaySuppressions, forbidWildcardImports, contributorSuffix, merged,
-                excludedClasses, excludedPackages, excludedRuleIds);
+                matchContributorsBySuffixOnly, excludedClasses, excludedPackages, excludedRuleIds);
+    }
+
+    public ModularSpiGateOptions matchContributorsBySuffixOnly(boolean value) {
+        return copy(platformPackage, bootstrapPackage, enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
+                enforceContributorConventions, requireUniqueContributorOrder, requireNullMarkedPackages,
+                forbidNullAwaySuppressions, forbidWildcardImports, contributorSuffix, contributorInterfaces,
+                value, excludedClasses, excludedPackages, excludedRuleIds);
     }
 
     public ModularSpiGateOptions excludeClasses(Collection<String> classNames) {
@@ -173,7 +184,7 @@ public final class ModularSpiGateOptions {
         return copy(platformPackage, bootstrapPackage, enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
                 enforceContributorConventions, requireUniqueContributorOrder, requireNullMarkedPackages,
                 forbidNullAwaySuppressions, forbidWildcardImports, contributorSuffix, contributorInterfaces,
-                merged, excludedPackages, excludedRuleIds);
+                matchContributorsBySuffixOnly, merged, excludedPackages, excludedRuleIds);
     }
 
     public ModularSpiGateOptions excludePackages(Collection<String> packagePrefixes) {
@@ -183,7 +194,7 @@ public final class ModularSpiGateOptions {
         return copy(platformPackage, bootstrapPackage, enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
                 enforceContributorConventions, requireUniqueContributorOrder, requireNullMarkedPackages,
                 forbidNullAwaySuppressions, forbidWildcardImports, contributorSuffix, contributorInterfaces,
-                excludedClasses, merged, excludedRuleIds);
+                matchContributorsBySuffixOnly, excludedClasses, merged, excludedRuleIds);
     }
 
     public ModularSpiGateOptions excludeRuleIds(Collection<String> ruleIds) {
@@ -193,7 +204,7 @@ public final class ModularSpiGateOptions {
         return copy(platformPackage, bootstrapPackage, enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
                 enforceContributorConventions, requireUniqueContributorOrder, requireNullMarkedPackages,
                 forbidNullAwaySuppressions, forbidWildcardImports, contributorSuffix, contributorInterfaces,
-                excludedClasses, excludedPackages, merged);
+                matchContributorsBySuffixOnly, excludedClasses, excludedPackages, merged);
     }
 
     boolean isRuleEnabled(String ruleId) {
@@ -235,6 +246,7 @@ public final class ModularSpiGateOptions {
             boolean forbidWildcardImports,
             String contributorSuffix,
             Set<Class<?>> contributorInterfaces,
+            boolean matchContributorsBySuffixOnly,
             Set<String> excludedClasses,
             Set<String> excludedPackages,
             Set<String> excludedRuleIds
@@ -244,7 +256,7 @@ public final class ModularSpiGateOptions {
                 enforceInternalIsolation, enforcePlatformAndBootstrapIsolation,
                 enforceContributorConventions, requireUniqueContributorOrder,
                 requireNullMarkedPackages, forbidNullAwaySuppressions, forbidWildcardImports,
-                contributorSuffix, contributorInterfaces,
+                contributorSuffix, contributorInterfaces, matchContributorsBySuffixOnly,
                 excludedClasses, excludedPackages, excludedRuleIds);
     }
 }

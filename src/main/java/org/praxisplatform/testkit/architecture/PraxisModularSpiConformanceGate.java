@@ -50,6 +50,17 @@ public final class PraxisModularSpiConformanceGate {
             Pattern.compile("@SuppressWarnings\\s*\\([^)]*NullAway", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern NULL_MARKED_IMPORT =
             Pattern.compile("^\\s*import\\s+org\\.jspecify\\.annotations\\.NullMarked\\s*;\\s*$", Pattern.MULTILINE);
+    private static final Set<String> EXCLUDED_SPRING_MARKER_INTERFACES = Set.of(
+            "org.springframework.core.Ordered",
+            "org.springframework.core.PriorityOrdered",
+            "org.springframework.beans.factory.InitializingBean",
+            "org.springframework.beans.factory.DisposableBean",
+            "org.springframework.beans.factory.SmartInitializingSingleton",
+            "org.springframework.context.Lifecycle",
+            "org.springframework.context.Phased",
+            "org.springframework.context.SmartLifecycle",
+            "org.springframework.beans.factory.Aware"
+    );
 
     private PraxisModularSpiConformanceGate() {
     }
@@ -199,9 +210,15 @@ public final class PraxisModularSpiConformanceGate {
             if (options.isClassExcluded(jc.getName(), jc.getSimpleName(), jc.getPackageName())) {
                 continue;
             }
-            boolean matchesSuffix = jc.getSimpleName().endsWith(options.contributorSuffix());
-            boolean matchesInterface = options.contributorInterfaces().stream().anyMatch(jc::isAssignableTo);
-            if (matchesSuffix || matchesInterface) {
+            boolean matches;
+            if (!options.contributorInterfaces().isEmpty()) {
+                matches = options.contributorInterfaces().stream().anyMatch(jc::isAssignableTo);
+            } else if (jc.getSimpleName().endsWith(options.contributorSuffix())) {
+                matches = options.matchContributorsBySuffixOnly() || implementsSpiInterface(jc);
+            } else {
+                matches = false;
+            }
+            if (matches) {
                 candidates.add(jc);
             }
         }
@@ -269,14 +286,43 @@ public final class PraxisModularSpiConformanceGate {
             }
         }
         if (families.isEmpty()) {
-            for (Class<?> iface : contributorClass.getInterfaces()) {
-                families.add(iface.getName());
+            for (Class<?> type = contributorClass; type != null && type != Object.class; type = type.getSuperclass()) {
+                for (Class<?> iface : type.getInterfaces()) {
+                    if (isSpiInterface(iface.getName())) {
+                        families.add(iface.getName());
+                    }
+                }
+                if (!families.isEmpty()) {
+                    break;
+                }
             }
         }
         if (families.isEmpty()) {
             families.add("suffix:" + options.contributorSuffix());
         }
         return families;
+    }
+
+    private static boolean implementsSpiInterface(JavaClass javaClass) {
+        for (JavaClass iface : javaClass.getAllRawInterfaces()) {
+            if (isSpiInterface(iface.getName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isSpiInterface(String fqn) {
+        if (fqn.startsWith("java.") || fqn.startsWith("javax.") || fqn.startsWith("jakarta.")) {
+            return false;
+        }
+        if (EXCLUDED_SPRING_MARKER_INTERFACES.contains(fqn)) {
+            return false;
+        }
+        if (fqn.startsWith("org.springframework.") && fqn.endsWith("Aware")) {
+            return false;
+        }
+        return true;
     }
 
     private static void checkNullMarkedPackages(

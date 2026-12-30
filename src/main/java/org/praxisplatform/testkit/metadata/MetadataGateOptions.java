@@ -18,6 +18,7 @@ public final class MetadataGateOptions {
 
     private final boolean requireResourceIdentityOnAllResources;
     private final boolean requireResourceIdentityParity;
+    private final boolean requireControllerAndDtoIdentityParity;
     private final int maxLabelLength;
     private final boolean validateExpressions;
     private final Set<String> excludedResourceKeys;
@@ -27,6 +28,7 @@ public final class MetadataGateOptions {
     private MetadataGateOptions(
             boolean requireResourceIdentityOnAllResources,
             boolean requireResourceIdentityParity,
+            boolean requireControllerAndDtoIdentityParity,
             int maxLabelLength,
             boolean validateExpressions,
             Set<String> excludedResourceKeys,
@@ -38,6 +40,7 @@ public final class MetadataGateOptions {
         }
         this.requireResourceIdentityOnAllResources = requireResourceIdentityOnAllResources;
         this.requireResourceIdentityParity = requireResourceIdentityParity;
+        this.requireControllerAndDtoIdentityParity = requireControllerAndDtoIdentityParity;
         this.maxLabelLength = maxLabelLength;
         this.validateExpressions = validateExpressions;
         this.excludedResourceKeys = Set.copyOf(excludedResourceKeys);
@@ -47,11 +50,13 @@ public final class MetadataGateOptions {
 
     /** Returns canonical strict defaults. */
     public static MetadataGateOptions defaults() {
-        return new MetadataGateOptions(false, true, DEFAULT_MAX_LABEL_LENGTH, true, Set.of(), Set.of(), Set.of());
+        return new MetadataGateOptions(
+                false, true, false, DEFAULT_MAX_LABEL_LENGTH, true, Set.of(), Set.of(), Set.of());
     }
 
     public boolean requireResourceIdentityOnAllResources() { return requireResourceIdentityOnAllResources; }
     public boolean requireResourceIdentityParity() { return requireResourceIdentityParity; }
+    public boolean requireControllerAndDtoIdentityParity() { return requireControllerAndDtoIdentityParity; }
     public int maxLabelLength() { return maxLabelLength; }
     public boolean validateExpressions() { return validateExpressions; }
     public Set<String> excludedResourceKeys() { return excludedResourceKeys; }
@@ -59,23 +64,32 @@ public final class MetadataGateOptions {
     public Set<String> excludedRuleIds() { return excludedRuleIds; }
 
     public MetadataGateOptions requireResourceIdentityOnAllResources(boolean value) {
-        return new MetadataGateOptions(value, requireResourceIdentityParity, maxLabelLength,
+        return new MetadataGateOptions(value, requireResourceIdentityParity,
+                requireControllerAndDtoIdentityParity, maxLabelLength,
                 validateExpressions, excludedResourceKeys, excludedClasses, excludedRuleIds);
     }
 
     public MetadataGateOptions requireResourceIdentityParity(boolean value) {
-        return new MetadataGateOptions(requireResourceIdentityOnAllResources, value, maxLabelLength,
+        return new MetadataGateOptions(requireResourceIdentityOnAllResources, value,
+                requireControllerAndDtoIdentityParity, maxLabelLength,
                 validateExpressions, excludedResourceKeys, excludedClasses, excludedRuleIds);
     }
 
+    public MetadataGateOptions requireControllerAndDtoIdentityParity(boolean value) {
+        return new MetadataGateOptions(requireResourceIdentityOnAllResources, requireResourceIdentityParity,
+                value, maxLabelLength, validateExpressions, excludedResourceKeys, excludedClasses, excludedRuleIds);
+    }
+
     public MetadataGateOptions maxLabelLength(int value) {
-        return new MetadataGateOptions(requireResourceIdentityOnAllResources, requireResourceIdentityParity, value,
+        return new MetadataGateOptions(requireResourceIdentityOnAllResources, requireResourceIdentityParity,
+                requireControllerAndDtoIdentityParity, value,
                 validateExpressions, excludedResourceKeys, excludedClasses, excludedRuleIds);
     }
 
     public MetadataGateOptions validateExpressions(boolean value) {
         return new MetadataGateOptions(requireResourceIdentityOnAllResources, requireResourceIdentityParity,
-                maxLabelLength, value, excludedResourceKeys, excludedClasses, excludedRuleIds);
+                requireControllerAndDtoIdentityParity, maxLabelLength, value,
+                excludedResourceKeys, excludedClasses, excludedRuleIds);
     }
 
     public MetadataGateOptions excludeResourceKeys(Collection<String> keys) {
@@ -83,7 +97,8 @@ public final class MetadataGateOptions {
         Set<String> merged = new LinkedHashSet<>(excludedResourceKeys);
         keys.stream().filter(Objects::nonNull).map(String::trim).filter(s -> !s.isEmpty()).forEach(merged::add);
         return new MetadataGateOptions(requireResourceIdentityOnAllResources, requireResourceIdentityParity,
-                maxLabelLength, validateExpressions, merged, excludedClasses, excludedRuleIds);
+                requireControllerAndDtoIdentityParity, maxLabelLength, validateExpressions,
+                merged, excludedClasses, excludedRuleIds);
     }
 
     public MetadataGateOptions excludeClasses(Collection<String> classNames) {
@@ -91,7 +106,8 @@ public final class MetadataGateOptions {
         Set<String> merged = new LinkedHashSet<>(excludedClasses);
         classNames.stream().filter(Objects::nonNull).map(String::trim).filter(s -> !s.isEmpty()).forEach(merged::add);
         return new MetadataGateOptions(requireResourceIdentityOnAllResources, requireResourceIdentityParity,
-                maxLabelLength, validateExpressions, excludedResourceKeys, merged, excludedRuleIds);
+                requireControllerAndDtoIdentityParity, maxLabelLength, validateExpressions,
+                excludedResourceKeys, merged, excludedRuleIds);
     }
 
     public MetadataGateOptions excludeRuleIds(Collection<String> ruleIds) {
@@ -99,7 +115,8 @@ public final class MetadataGateOptions {
         Set<String> merged = new LinkedHashSet<>(excludedRuleIds);
         ruleIds.stream().filter(Objects::nonNull).map(String::trim).filter(s -> !s.isEmpty()).forEach(merged::add);
         return new MetadataGateOptions(requireResourceIdentityOnAllResources, requireResourceIdentityParity,
-                maxLabelLength, validateExpressions, excludedResourceKeys, excludedClasses, merged);
+                requireControllerAndDtoIdentityParity, maxLabelLength, validateExpressions,
+                excludedResourceKeys, excludedClasses, merged);
     }
 
     boolean isRuleEnabled(String ruleId) {
