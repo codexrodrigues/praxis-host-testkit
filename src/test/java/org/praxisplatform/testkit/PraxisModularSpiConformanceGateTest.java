@@ -11,6 +11,8 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.praxisplatform.testkit.architecture.ModularSpiGateOptions;
+import org.praxisplatform.testkit.fixtures.arch.helpers.HelperContributorFixtures;
+import org.praxisplatform.testkit.fixtures.arch.inherited.InheritedContributorFixtures;
 import org.praxisplatform.testkit.fixtures.broken.arch.alpha.internal.AlphaInternalSecret;
 import org.praxisplatform.testkit.fixtures.broken.arch.beta.BetaCrossModuleCaller;
 import org.praxisplatform.testkit.fixtures.broken.arch.bootstrap.BadBootstrapRef;
@@ -224,5 +226,100 @@ class PraxisModularSpiConformanceGateTest {
         @Order(43)
         public static class BootConfigContributor implements MetaSpi {
         }
+    }
+
+    @Test
+    void ignoresPlainAndMarkerOnlyContributorHelpersByDefaultAndSupportsOptInSuffixMode() {
+        ConformanceReport defaultReport = PraxisHostConformance
+                .forBasePackage(HelperContributorFixtures.class.getPackageName())
+                .includeTests(true)
+                .withModularSpiGate(ModularSpiGateOptions.defaults()
+                        .excludeRuleIds(Set.of("ARCH-001", "ARCH-002", "ARCH-004", "ARCH-005")))
+                .evaluate();
+
+        List<ConformanceViolation> arch003 = defaultReport.violationsForRule("ARCH-003");
+        assertTrue(arch003.stream().noneMatch(v -> v.location().endsWith("$PlainHelperContributor")),
+                defaultReport::formatSummary);
+        assertTrue(arch003.stream().noneMatch(v -> v.location().endsWith("$ComparableOnlyHelperContributor")),
+                defaultReport::formatSummary);
+        assertTrue(arch003.stream().noneMatch(v -> v.location().endsWith("$MarkerOnlyHelperContributor")),
+                defaultReport::formatSummary);
+        assertTrue(arch003.stream().noneMatch(v -> v.location().endsWith("$FirstSpiContributor")),
+                defaultReport::formatSummary);
+        assertTrue(arch003.stream().noneMatch(v -> v.location().endsWith("$SecondSpiContributor")),
+                defaultReport::formatSummary);
+        assertTrue(arch003.stream().anyMatch(v ->
+                        v.location().endsWith("$MissingComponentRealSpiContributor")
+                                && v.message().contains("@Component")),
+                defaultReport::formatSummary);
+
+        ConformanceReport suffixOnlyReport = PraxisHostConformance
+                .forBasePackage(HelperContributorFixtures.class.getPackageName())
+                .includeTests(true)
+                .withModularSpiGate(ModularSpiGateOptions.defaults()
+                        .excludeRuleIds(Set.of("ARCH-001", "ARCH-002", "ARCH-004", "ARCH-005"))
+                        .matchContributorsBySuffixOnly(true))
+                .evaluate();
+
+        List<ConformanceViolation> suffixViolations = suffixOnlyReport.violationsForRule("ARCH-003");
+        assertTrue(suffixViolations.stream().anyMatch(v -> v.location().endsWith("$PlainHelperContributor")),
+                suffixOnlyReport::formatSummary);
+        assertTrue(suffixViolations.stream().anyMatch(v -> v.location().endsWith("$ComparableOnlyHelperContributor")),
+                suffixOnlyReport::formatSummary);
+        assertTrue(suffixViolations.stream().anyMatch(v -> v.location().endsWith("$MarkerOnlyHelperContributor")),
+                suffixOnlyReport::formatSummary);
+    }
+
+    @Test
+    void detectsSpiContributorsInheritingSpiInterfaceFromSuperclass() {
+        ConformanceReport report = PraxisHostConformance
+                .forBasePackage(InheritedContributorFixtures.class.getPackageName())
+                .includeTests(true)
+                .withModularSpiGate(ModularSpiGateOptions.defaults()
+                        .excludeRuleIds(Set.of("ARCH-001", "ARCH-002", "ARCH-004", "ARCH-005")))
+                .evaluate();
+
+        List<ConformanceViolation> arch003 = report.violationsForRule("ARCH-003");
+        assertTrue(arch003.stream().anyMatch(v ->
+                        v.location().endsWith("$ChildMissingComponentContributor")
+                                && v.message().contains("@Component")),
+                report::formatSummary);
+        assertTrue(arch003.stream().anyMatch(v ->
+                        v.location().endsWith("$ChildMissingComponentContributor")
+                                && v.message().contains("@Order")),
+                report::formatSummary);
+        assertTrue(arch003.stream().anyMatch(v ->
+                        (v.location().endsWith("$ChildValidContributor")
+                                || v.location().endsWith("$SiblingDuplicateOrderContributor"))
+                                && v.message().contains("Duplicate @Order(55)")),
+                report::formatSummary);
+        assertTrue(arch003.stream().anyMatch(v ->
+                        v.location().endsWith("$ChildExternalBaseContributor")
+                                && v.message().contains("@Component")),
+                report::formatSummary);
+    }
+
+    @Test
+    void configuredContributorInterfacesIgnoreUnrelatedSuffixHelpersAndExcludeMarkerInterfacesFromFamilies() {
+        ConformanceReport report = PraxisHostConformance
+                .forBasePackage(HelperContributorFixtures.class.getPackageName())
+                .includeTests(true)
+                .withModularSpiGate(ModularSpiGateOptions.defaults()
+                        .excludeRuleIds(Set.of("ARCH-001", "ARCH-002", "ARCH-004", "ARCH-005"))
+                        .contributorInterfaces(Set.of(
+                                HelperContributorFixtures.SpiAlpha.class,
+                                HelperContributorFixtures.SpiBeta.class)))
+                .evaluate();
+
+        List<ConformanceViolation> arch003 = report.violationsForRule("ARCH-003");
+        assertTrue(arch003.stream().noneMatch(v -> v.location().endsWith("$PlainHelperContributor")),
+                report::formatSummary);
+        assertTrue(arch003.stream().noneMatch(v -> v.location().endsWith("$MissingComponentRealSpiContributor")),
+                report::formatSummary);
+        assertTrue(arch003.stream().noneMatch(v -> v.location().endsWith("$FirstSpiContributor")),
+                report::formatSummary);
+        assertTrue(arch003.stream().noneMatch(v -> v.location().endsWith("$SecondSpiContributor")),
+                report::formatSummary);
+        assertTrue(report.isPassed(), report::formatSummary);
     }
 }

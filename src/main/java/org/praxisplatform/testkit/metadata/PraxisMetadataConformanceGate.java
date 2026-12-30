@@ -181,12 +181,7 @@ public final class PraxisMetadataConformanceGate {
             List<ConformanceViolation> violations
     ) {
         ResourceIdentity controllerId = AnnotatedElementUtils.findMergedAnnotation(controller, ResourceIdentity.class);
-        if (controllerId == null && apiResource.identity().keyField().isEmpty()
-                && apiResource.identity().titleField().isEmpty()
-                && apiResource.identity().subtitleField().isEmpty()
-                && apiResource.identity().metadataFields().length == 0) {
-            controllerId = null;
-        } else if (controllerId == null) {
+        if (controllerId == null && isIdentityConfigured(apiResource.identity())) {
             controllerId = apiResource.identity();
         }
         ResourceIdentity dtoId = responseDto == null
@@ -197,40 +192,79 @@ public final class PraxisMetadataConformanceGate {
             violations.add(new ConformanceViolation(
                     "META-002", PILLAR, controller.getName(),
                     "@ApiResource is missing @ResourceIdentity declaration.",
-                    "Declare identical @ResourceIdentity on both @ApiResource and its ResponseDTO."));
+                    "Declare @ResourceIdentity on ResponseDTO (recommended single source) or on @ApiResource."));
             return;
         }
 
-        if (options.requireResourceIdentityParity() && (controllerId != null || dtoId != null) && responseDto != null) {
-            if (controllerId == null || dtoId == null || !identitiesEqual(controllerId, dtoId)) {
-                violations.add(new ConformanceViolation(
-                        "META-002", PILLAR, controller.getName() + " <-> " + responseDto.getName(),
-                        "@ResourceIdentity differs between @ApiResource and ResponseDTO.",
-                        "Keep keyField, titleField, subtitleField, avatarField, metadataFields, and displayLabelField identical on both types."));
-            }
-        }
-
         if (responseDto != null) {
-            Set<String> dtoProps = collectPropertyNames(responseDto);
-            ResourceIdentity effective = dtoId != null ? dtoId : controllerId;
-            if (effective != null) {
-                validateIdentityFields(responseDto.getName(), effective, dtoProps, violations);
+            if (options.requireControllerAndDtoIdentityParity() && (controllerId != null || dtoId != null)) {
+                if (controllerId == null || dtoId == null || !identitiesEqual(controllerId, dtoId)) {
+                    violations.add(new ConformanceViolation(
+                            "META-002", PILLAR, controller.getName() + " <-> " + responseDto.getName(),
+                            "@ResourceIdentity must be declared identically on both @ApiResource and ResponseDTO.",
+                            "Keep keyField, titleField, subtitleField, avatarField, metadataFields, and displayLabelField identical on both types."));
+                }
+            } else if (options.requireResourceIdentityParity() && controllerId != null && dtoId != null) {
+                if (!identitiesEqual(controllerId, dtoId)) {
+                    violations.add(new ConformanceViolation(
+                            "META-002", PILLAR, controller.getName() + " <-> " + responseDto.getName(),
+                            "@ResourceIdentity differs between @ApiResource and ResponseDTO.",
+                            "Declare @ResourceIdentity only on ResponseDTO (canonical single source) or keep both identical."));
+                }
             }
+
+            Set<String> dtoProps = collectPropertyNames(responseDto);
+            if (dtoId != null) {
+                validateIdentityFields(responseDto.getName(), dtoId, dtoProps, violations);
+            }
+            if (controllerId != null && (dtoId == null || !identitiesEqual(controllerId, dtoId))) {
+                validateIdentityFields(
+                        dtoId == null ? responseDto.getName() : controller.getName(),
+                        controllerId,
+                        dtoProps,
+                        violations);
+            }
+        } else if (controllerId != null) {
+            validateIdentityFields(controller.getName(), controllerId, null, violations);
         }
+    }
+
+    private static boolean isIdentityConfigured(ResourceIdentity identity) {
+        return !identity.keyField().isBlank()
+                || !identity.titleField().isBlank()
+                || !identity.subtitleField().isBlank()
+                || !identity.avatarField().isBlank()
+                || identity.metadataFields().length > 0
+                || !identity.displayLabelField().isBlank();
     }
 
     private static void validateIdentityFields(
             String location,
             ResourceIdentity identity,
-            Set<String> dtoProps,
+            @Nullable Set<String> dtoProps,
             List<ConformanceViolation> violations
     ) {
+        String keyField = identity.keyField() == null ? "" : identity.keyField().trim();
+        if (keyField.isEmpty()) {
+            violations.add(new ConformanceViolation(
+                    "META-002", PILLAR, location,
+                    "@ResourceIdentity keyField must not be blank.",
+                    "Set keyField to a stable identifier property."));
+        }
+        String titleField = identity.titleField() == null ? "" : identity.titleField().trim();
+        if (titleField.isEmpty()) {
+            violations.add(new ConformanceViolation(
+                    "META-002", PILLAR, location,
+                    "@ResourceIdentity titleField must not be blank.",
+                    "Set titleField to the primary display title property."));
+        }
+
         Set<String> primary = new LinkedHashSet<>();
         for (String field : List.of(identity.keyField(), identity.titleField(), identity.subtitleField())) {
             String trimmed = field == null ? "" : field.trim();
             if (!trimmed.isEmpty()) {
                 primary.add(trimmed);
-                if (!dtoProps.contains(trimmed)) {
+                if (dtoProps != null && !dtoProps.contains(trimmed)) {
                     violations.add(new ConformanceViolation(
                             "META-002", PILLAR, location,
                             "@ResourceIdentity references unknown property '" + trimmed + "'.",
@@ -239,14 +273,14 @@ public final class PraxisMetadataConformanceGate {
             }
         }
         String avatar = identity.avatarField() == null ? "" : identity.avatarField().trim();
-        if (!avatar.isEmpty() && !dtoProps.contains(avatar)) {
+        if (!avatar.isEmpty() && dtoProps != null && !dtoProps.contains(avatar)) {
             violations.add(new ConformanceViolation(
                     "META-002", PILLAR, location,
                     "@ResourceIdentity avatarField references unknown property '" + avatar + "'.",
                     "Reference an existing property on the ResponseDTO."));
         }
         String displayLabel = identity.displayLabelField() == null ? "" : identity.displayLabelField().trim();
-        if (!displayLabel.isEmpty() && !dtoProps.contains(displayLabel)) {
+        if (!displayLabel.isEmpty() && dtoProps != null && !dtoProps.contains(displayLabel)) {
             violations.add(new ConformanceViolation(
                     "META-002", PILLAR, location,
                     "@ResourceIdentity displayLabelField references unknown property '" + displayLabel + "'.",
@@ -270,7 +304,7 @@ public final class PraxisMetadataConformanceGate {
                         "@ResourceIdentity metadataFields duplicates '" + trimmed + "'.",
                         "List each metadata field only once."));
             }
-            if (!dtoProps.contains(trimmed)) {
+            if (dtoProps != null && !dtoProps.contains(trimmed)) {
                 violations.add(new ConformanceViolation(
                         "META-002", PILLAR, location,
                         "@ResourceIdentity metadataFields references unknown property '" + trimmed + "'.",
